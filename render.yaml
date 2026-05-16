@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: vision-data-chatbot-api
+    env: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn backend.main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: DATABASE_URL
+        value: sqlite:///database/vision_chatbot.db
+      - key: YOLO_MODEL
+        value: yolov8n.pt

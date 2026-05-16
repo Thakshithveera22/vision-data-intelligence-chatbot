@@ -1,0 +1,19 @@
+@'
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.env
+*.db
+*.sqlite
+uploads/*
+outputs/*
+!uploads/.gitkeep
+!outputs/.gitkeep
+.DS_Store
+.ipynb_checkpoints/
+'@ | Set-Content .gitignore
+
+New-Item -ItemType File -Force uploads\.gitkeep
+New-Item -ItemType File -Force outputs\.gitkeep
