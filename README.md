@@ -1,6 +1,6 @@
 # Vision + Data Intelligence Chatbot Platform
 
-A complete research-prototype platform for natural-language Q&A over images, videos, and large-scale visual datasets. It combines a YOLOv8/OpenCV vision pipeline, analytics engine, FastAPI backend, SQLite database, and a Streamlit ChatGPT-style interface.
+A research-prototype platform for asking questions about images, videos, and large-scale visual datasets. Questions are matched to analytics functions by a rule-based query router, not a language model. It combines a YOLOv8/OpenCV vision pipeline, analytics engine, FastAPI backend, SQLite database, and a Streamlit ChatGPT-style interface.
 
 This is intentionally **chatbot-driven**, not a static dashboard. The user uploads visual data and asks flexible questions such as:
 
