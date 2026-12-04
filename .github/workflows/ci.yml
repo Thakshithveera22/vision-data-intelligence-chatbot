@@ -16,3 +16,23 @@ jobs:
       - run: ruff check .
       - run: pytest -q
       - run: pip-audit -r requirements.txt
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build -t app .
+      - name: Start container and check it
+        run: |
+          docker run -d --name app -p 8000:8000 -e YOLO_MODEL=/data/yolo26n.pt app
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8000/health && break; sleep 3; done
+          curl -fsS http://127.0.0.1:8000/health
+          docker exec app python -c "import shutil; from ultralytics.utils import ASSETS; shutil.copy(ASSETS/'bus.jpg','/tmp/bus.jpg')"
+          docker cp app:/tmp/bus.jpg bus.jpg
+          curl -fsS -F file=@bus.jpg http://127.0.0.1:8000/upload | tee result.json
+          python3 -c "import json; r=json.load(open('result.json')); assert 'person' in json.dumps(r), r"
+      - name: Validate Compose file
+        run: docker compose config -q
+      - name: Container logs
+        if: always()
+        run: docker logs app
