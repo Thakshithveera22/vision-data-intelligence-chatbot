@@ -1,0 +1,8 @@
+.git
+.venv
+uploads
+outputs
+database_files
+*.pt
+.env
+__pycache__

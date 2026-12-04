@@ -1,0 +1,17 @@
+services:
+  api:
+    build: .
+    ports: ["8000:8000"]
+    environment:
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      YOLO_MODEL: /data/yolo26n.pt
+    volumes: ["vision-data:/data"]
+  ui:
+    build: .
+    command: streamlit run frontend/streamlit_app.py --server.address 0.0.0.0 --server.port 8501
+    ports: ["8501:8501"]
+    environment:
+      BACKEND_URL: http://api:8000
+    depends_on: [api]
+volumes:
+  vision-data:
