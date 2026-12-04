@@ -19,10 +19,10 @@ Streamlit UI  ->  FastAPI  ->  VisionPipeline (YOLO + OpenCV)
 ```
 `ai_models/` detection, `analytics_engine/` scores, `chatbot_logic/` intent routing and Gemini, `backend/` API, `frontend/` UI, `database/` models, `scripts/` ingestion, `tests/`.
 
-## Run locally (Python 3.10 to 3.12)
+## Run locally (Python 3.11 or 3.12)
 ```bash
 python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
+pip install -r requirements.txt -c requirements.lock
 uvicorn backend.main:app --port 8000
 # second terminal
 streamlit run frontend/streamlit_app.py
@@ -53,7 +53,7 @@ Without `--run-inference` or annotations only file metadata is indexed, so there
 
 ## Test
 ```bash
-pip install -r requirements-dev.txt
+pip install -r requirements-dev.txt -c requirements.lock
 ruff check . && pytest && pip-audit -r requirements.txt
 ```
 Tests use a fixed detector and need no model download or API key.
@@ -73,3 +73,11 @@ Object tracking for unique counts, and a background queue for long videos.
 
 ## Live Gemini check
 Set `GEMINI_API_KEY` and run `python scripts/check_gemini.py`, or add the key as a repository secret and run the "Live Gemini check" workflow. Never commit the key.
+
+## Dependency lock
+
+`requirements.lock` pins the tested versions and is used by CI and Docker. After editing a requirements file, regenerate it with:
+
+```bash
+uv pip compile --universal --python-version 3.11 requirements-dev.txt -o requirements.lock
+```

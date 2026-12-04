@@ -4,7 +4,7 @@ testpaths = ["tests"]
 
 [tool.ruff]
 line-length = 180
-target-version = "py310"
+target-version = "py311"
 extend-exclude = ["notebooks"]
 
 [tool.ruff.lint]

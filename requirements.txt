@@ -9,6 +9,8 @@ streamlit>=1.50,<2
 requests>=2.32.4,<3
 numpy>=2.0,<3
 opencv-python-headless>=4.11
+# Pillow 12 has open security advisories; 13 needs Python 3.11+
+pillow>=13
 ultralytics>=8.4,<9
 google-genai>=2,<4
 tqdm>=4.67

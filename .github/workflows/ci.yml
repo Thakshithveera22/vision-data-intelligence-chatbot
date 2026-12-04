@@ -11,11 +11,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
-      - run: pip install -r requirements-dev.txt
+      - run: grep -E '^(torch|torchvision)==' requirements.lock > /tmp/torch.txt && pip install -r /tmp/torch.txt --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install -r requirements-dev.txt -c requirements.lock
       - run: ruff check .
       - run: pytest -q
-      - run: pip-audit -r requirements.txt
+      - run: pip-audit -r requirements.lock --no-deps --disable-pip
   docker:
     runs-on: ubuntu-latest
     steps:
