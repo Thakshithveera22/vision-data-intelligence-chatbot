@@ -70,3 +70,6 @@ Tests use a fixed detector and need no model download or API key.
 
 ## Possible next steps
 Object tracking for unique counts, and a background queue for long videos.
+
+## Live Gemini check
+Set `GEMINI_API_KEY` and run `python scripts/check_gemini.py`, or add the key as a repository secret and run the "Live Gemini check" workflow. Never commit the key.
