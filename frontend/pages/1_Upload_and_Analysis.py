@@ -1,34 +1,22 @@
 import streamlit as st
-from common import configure_page, backend_post
+from common import backend_post, configure_page, show_analysis
 
 configure_page("Upload and Analysis")
-
 st.title("Upload and Analysis")
-st.write("Upload an image or video. The backend will run object detection and analytics.")
 
 uploaded_file = st.file_uploader(
-    "Choose an image or video",
-    type=["jpg", "jpeg", "png", "bmp", "mp4", "avi", "mov", "mkv"]
+    "Choose an image or video", type=["jpg", "jpeg", "png", "bmp", "webp", "mp4", "avi", "mov", "mkv", "webm"]
 )
 
-if uploaded_file is not None:
-    st.write("Selected file:", uploaded_file.name)
-
-    if st.button("Run analysis", type="primary"):
-        files = {"file": (uploaded_file.name, uploaded_file.getvalue(), uploaded_file.type)}
+if uploaded_file is not None and st.button("Run analysis", type="primary"):
+    files = {"file": (uploaded_file.name, uploaded_file.getvalue(), uploaded_file.type)}
+    with st.spinner("Analyzing"):
         result = backend_post("/upload", files=files)
+    if result:
+        st.session_state.last_result = result
 
-        if result:
-            st.success("Analysis complete")
-            st.json(result)
-
-            annotated_path = result.get("annotated_media_path")
-            heatmap_path = result.get("heatmap_path")
-
-            if annotated_path:
-                st.write("Annotated output path:", annotated_path)
-
-            if heatmap_path:
-                st.write("Heatmap output path:", heatmap_path)
-else:
+if "last_result" in st.session_state:
+    st.subheader(st.session_state.last_result["filename"])
+    show_analysis(st.session_state.last_result)
+elif uploaded_file is None:
     st.info("Upload a file to begin.")

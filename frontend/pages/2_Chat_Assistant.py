@@ -1,41 +1,27 @@
 import streamlit as st
-from common import configure_page, backend_post, render_analysis_selector
+from common import backend_post, configure_page, render_analysis_selector, show_images
 
 configure_page("Chat Assistant")
-
 st.title("Chat Assistant")
-st.write("Ask natural language questions about the latest or selected visual analysis.")
 
-if "messages" not in st.session_state:
-    st.session_state.messages = []
+file_id = render_analysis_selector()
+history = st.session_state.setdefault("chats", {}).setdefault(file_id, [])
 
-analysis_id = render_analysis_selector()
-
-for message in st.session_state.messages:
+for message in history:
     with st.chat_message(message["role"]):
         st.write(message["content"])
 
-prompt = st.chat_input("Ask about the image, video, objects, motion, anomalies, or patterns")
+prompt = st.chat_input("Ask about objects, motion, anomalies or patterns", max_chars=1000)
 
 if prompt:
-    st.session_state.messages.append({"role": "user", "content": prompt})
-
+    history.append({"role": "user", "content": prompt})
     with st.chat_message("user"):
         st.write(prompt)
-
-    payload = {
-        "question": prompt,
-        "analysis_id": analysis_id
-    }
-
-    result = backend_post("/chat", json=payload)
-
+    result = backend_post("/chat", json={"question": prompt, "file_id": file_id})
     if result:
-        answer = result.get("answer", "No answer returned.")
-    else:
-        answer = "Backend did not return a response."
-
-    st.session_state.messages.append({"role": "assistant", "content": answer})
-
-    with st.chat_message("assistant"):
-        st.write(answer)
+        history.append({"role": "assistant", "content": result["answer"]})
+        with st.chat_message("assistant"):
+            st.write(result["answer"])
+            st.caption("Answered by Gemini from the analysis data." if result["source"] == "gemini" else "Rule based answer.")
+            if result["intent"] in {"heatmap", "anomaly"}:
+                show_images(result["visuals"])

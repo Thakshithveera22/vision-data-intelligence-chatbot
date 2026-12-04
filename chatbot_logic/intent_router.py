@@ -4,6 +4,7 @@ import re
 from typing import Any
 
 from analytics_engine import AnalyticsEngine
+from chatbot_logic.llm import GeminiAnswerer
 
 
 class ChatbotRouter:
@@ -14,7 +15,8 @@ class ChatbotRouter:
     this module for an LLM without changing the backend/frontend contract.
     """
 
-    def __init__(self):
+    def __init__(self, llm: GeminiAnswerer | None = None):
+        self.llm = llm or GeminiAnswerer()
         self.analytics = AnalyticsEngine()
         self.intent_keywords = {
             "count": ["how many", "count", "number", "objects", "frequent", "frequency", "most common", "which objects"],
@@ -22,10 +24,23 @@ class ChatbotRouter:
             "anomaly": ["anomaly", "abnormal", "unusual", "suspicious", "strange", "odd", "outlier", "risk"],
             "heatmap": ["heatmap", "regions", "where", "area", "zone", "visual explanation", "show unusual activity regions"],
             "summary": ["summary", "summarize", "what is happening", "insights", "describe", "explain", "understand", "patterns"],
-            "dataset": ["dataset", "data", "analytics", "distribution", "patterns in this dataset", "records"],
+            "dataset": ["dataset", "datasets", "distribution", "patterns in this dataset", "records"],
         }
 
-    def route(self, question: str, analysis: dict[str, Any] | None = None, dataset_records: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+    def route(
+        self, question: str, analysis: dict[str, Any] | None = None, dataset_records: list[dict[str, Any]] | None = None
+    ) -> dict[str, Any]:
+        result = self._route_rules(question, analysis, dataset_records)
+        result["source"] = "rules"
+        if result["data"]:
+            generated = self.llm.answer(question, result["data"])
+            if generated:
+                result.update(answer=generated, source="gemini")
+        return result
+
+    def _route_rules(
+        self, question: str, analysis: dict[str, Any] | None, dataset_records: list[dict[str, Any]] | None
+    ) -> dict[str, Any]:
         question = (question or "").strip()
         q = question.lower()
         intent = self._classify(q)
@@ -66,7 +81,7 @@ class ChatbotRouter:
             answer = "I generated a visual explanation. The annotated image/keyframe shows detections; the heatmap highlights regions with dense objects or repeated activity."
         else:
             data = self.analytics.scene_insights(analysis)
-            answer = self._make_research_style_summary(data)
+            answer = self._make_summary(data)
 
         visuals = {
             "annotated_path": analysis.get("annotated_path"),
@@ -78,26 +93,28 @@ class ChatbotRouter:
         scores = {intent: 0 for intent in self.intent_keywords}
         for intent, phrases in self.intent_keywords.items():
             for phrase in phrases:
-                if phrase in q:
+                if re.search(rf"\b{re.escape(phrase)}\b", q):
                     scores[intent] += 2 if " " in phrase else 1
         # Some flexible regex signals.
         if re.search(r"\b(is|are|any).*(abnormal|unusual|suspicious|strange)\b", q):
             scores["anomaly"] += 4
-        if re.search(r"\b(show|where|region|area|zone)\b", q):
+        if re.search(r"\b(show|where|regions?|areas?|zones?)\b", q):
             scores["heatmap"] += 2
         if re.search(r"\b(happening|going on|insight|describe)\b", q):
             scores["summary"] += 3
+        if re.search(r"\bdatasets?\b", q):
+            scores["dataset"] += 3
         best = max(scores, key=scores.get)
         return best if scores[best] > 0 else "summary"
 
-    def _make_research_style_summary(self, data: dict[str, Any]) -> str:
+    def _make_summary(self, data: dict[str, Any]) -> str:
         freq = data.get("object_frequency", {})
         rows = freq.get("table", [])[:5]
         obj_text = ", ".join([f"{r['object']} ({r['count']})" for r in rows]) if rows else "no confident objects"
         motion = data.get("motion", {})
         anomaly = data.get("anomaly", {})
         return (
-            f"{data.get('summary', '')} Research-style interpretation: dominant visual entities are {obj_text}. "
+            f"{data.get('summary', '')} Dominant objects are {obj_text}. "
             f"Activity score is {motion.get('activity_score', 0)}, motion score is {motion.get('motion_score', 0)}, "
             f"and anomaly risk is {anomaly.get('risk_level', 'unknown')} ({anomaly.get('anomaly_score', 0)}/100). "
             "This is a lightweight statistical interpretation, not a safety-critical conclusion."

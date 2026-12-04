@@ -1,14 +1,13 @@
 from __future__ import annotations
 
-import json
-import math
-from collections import Counter, defaultdict
+import logging
+import threading
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
 import cv2
 import numpy as np
-from PIL import Image
 
 from utils.config import ANNOTATED_DIR, CONFIDENCE_THRESHOLD, FRAME_STRIDE, HEATMAP_DIR, MAX_VIDEO_FRAMES, YOLO_MODEL
 
@@ -16,6 +15,8 @@ try:
     from ultralytics import YOLO
 except Exception:  # pragma: no cover
     YOLO = None
+
+log = logging.getLogger(__name__)
 
 
 class VisionPipeline:
@@ -31,19 +32,28 @@ class VisionPipeline:
         self.confidence = confidence
         self.model = None
         self.names: dict[int, str] = {}
+        self._lock = threading.Lock()  # Ultralytics models are not thread safe
         if YOLO is not None:
             try:
                 self.model = YOLO(model_name)
                 self.names = self.model.names or {}
             except Exception as exc:
-                print(f"Warning: could not load YOLO model '{model_name}': {exc}")
+                log.warning("Could not load YOLO model %r, using the contour fallback: %s", model_name, exc)
                 self.model = None
+
+    @property
+    def detector_name(self) -> str:
+        return Path(self.model_name).name if self.model is not None else "contour_fallback"
 
     def analyze(self, media_path: str | Path, file_type: str) -> dict[str, Any]:
         media_path = Path(media_path)
-        if file_type == "video":
-            return self.analyze_video(media_path)
-        return self.analyze_image(media_path)
+        result = self.analyze_video(media_path) if file_type == "video" else self.analyze_image(media_path)
+        result["metrics"]["detector"] = self.detector_name
+        if self.model is None:
+            result["summary"] = (
+                "Object model unavailable, so only generic visual regions were detected. " + result["summary"]
+            )
+        return result
 
     def analyze_image(self, image_path: Path) -> dict[str, Any]:
         image = cv2.imread(str(image_path))
@@ -130,6 +140,8 @@ class VisionPipeline:
             frame_index += 1
 
         cap.release()
+        if processed == 0:
+            raise ValueError("The video contains no readable frames.")
 
         annotated_path = None
         if sample_frame is not None:
@@ -168,7 +180,8 @@ class VisionPipeline:
     def _detect(self, frame: np.ndarray) -> list[dict[str, Any]]:
         if self.model is None:
             return self._fallback_detection(frame)
-        results = self.model.predict(frame, conf=self.confidence, verbose=False)
+        with self._lock:
+            results = self.model.predict(frame, conf=self.confidence, verbose=False)
         detections: list[dict[str, Any]] = []
         if not results:
             return detections

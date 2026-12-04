@@ -1,20 +1,14 @@
-@'
-.venv/
 __pycache__/
 *.pyc
-*.pyo
-*.pyd
+.venv/
 .env
 *.db
-*.sqlite
+*.pt
 uploads/*
-outputs/*
+outputs/
+database_files/
 !uploads/.gitkeep
-!outputs/.gitkeep
-.DS_Store
+.pytest_cache/
+.ruff_cache/
 .ipynb_checkpoints/
-'@ | Set-Content .gitignore
-
-New-Item -ItemType File -Force uploads\.gitkeep
-New-Item -ItemType File -Force outputs\.gitkeep
-yolov8n.pt
+.DS_Store
