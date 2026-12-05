@@ -28,7 +28,7 @@ def ingest_folder(dataset_name: str, root: Path, split: str | None, limit: int |
     media = list(iter_media(root))
     if limit:
         media = media[:limit]
-    print(f"Found {len(media):,} media files. 25k+ scale is supported by batching/indexing; set --limit for demos.")
+    print(f"Found {len(media):,} media files. Set --limit for a quick demo.")
 
     with SessionLocal() as db:
         for path, media_type in tqdm(media):

@@ -54,7 +54,7 @@ Without `--run-inference` or annotations only file metadata is indexed, so there
 ## Test
 ```bash
 pip install -r requirements-dev.txt -c requirements.lock
-ruff check . && pytest && pip-audit -r requirements.txt
+ruff check . && pytest && pip-audit -r requirements.lock --no-deps --disable-pip
 ```
 Tests use a fixed detector and need no model download or API key.
 
@@ -62,6 +62,15 @@ Tests use a fixed detector and need no model download or API key.
 - Docker: `docker compose up --build`, then open http://localhost:8501
 - Render: `render.yaml` defines the API. Free instances may not have enough memory for PyTorch. Their disk is not persistent.
 - The API has no authentication. Do not expose it publicly without adding an access control in front of it.
+
+## Verification status
+| Area | Status |
+|---|---|
+| Image and video upload, chat with rule based answers, dataset ingestion, analytics and history pages | Run locally on a sample image and a short synthetic video |
+| Docker image | Built and smoke tested in GitHub Actions |
+| Gemini answers | **Not verified against the live API.** Needs your `GEMINI_API_KEY`. Tests use a fake client. |
+| Render, Colab notebook, full `docker compose up` | Not verified |
+| Detection accuracy | Not measured in this project |
 
 ## Limitations
 - Activity and anomaly scores are simple heuristics, not a trained anomaly model.
