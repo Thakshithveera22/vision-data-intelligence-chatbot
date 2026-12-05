@@ -4,6 +4,7 @@ import requests
 import streamlit as st
 
 BACKEND_URL = os.getenv("BACKEND_URL", "http://localhost:8000").rstrip("/")
+API_KEY = os.getenv("API_KEY", "")
 
 
 def configure_page(title: str):
@@ -11,6 +12,8 @@ def configure_page(title: str):
 
 
 def _request(method: str, path: str, **kwargs):
+    if API_KEY:
+        kwargs["headers"] = {**kwargs.get("headers", {}), "X-API-Key": API_KEY}
     try:
         response = requests.request(method, f"{BACKEND_URL}{path}", **kwargs)
     except requests.RequestException:

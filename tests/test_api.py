@@ -8,6 +8,14 @@ def upload(client, name, data):
     return client.post("/upload", files={"file": (name, data)})
 
 
+def test_api_key(client, monkeypatch):
+    monkeypatch.setenv("API_KEY", "test-only-key")
+    assert client.get("/health").status_code == 200
+    assert client.get("/analyses").status_code == 401
+    assert client.get("/analyses", headers={"X-API-Key": "wrong"}).status_code == 401
+    assert client.get("/analyses", headers={"X-API-Key": "test-only-key"}).status_code == 200
+
+
 def test_health(client):
     assert client.get("/health").json()["status"] == "ok"
 

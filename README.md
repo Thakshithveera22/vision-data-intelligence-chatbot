@@ -61,7 +61,7 @@ Tests use a fixed detector and need no model download or API key.
 ## Deploy
 - Docker: `docker compose up --build`, then open http://localhost:8501
 - Render: `render.yaml` defines the API. Free instances may not have enough memory for PyTorch. Their disk is not persistent.
-- The API has no authentication. Do not expose it publicly without adding an access control in front of it.
+- Set `API_KEY` to require it in the `X-API-Key` header on every route except `/health`. It is off by default. The Streamlit UI sends it but has no login of its own, so anyone who can open the UI can use the API through it. The Render blueprint generates a key for the API service.
 
 ## Verification status
 | Area | Status |

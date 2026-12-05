@@ -31,8 +31,23 @@ jobs:
           docker cp app:/tmp/bus.jpg bus.jpg
           curl -fsS -F file=@bus.jpg http://127.0.0.1:8000/upload | tee result.json
           python3 -c "import json; r=json.load(open('result.json')); assert 'person' in json.dumps(r), r"
-      - name: Validate Compose file
-        run: docker compose config -q
       - name: Container logs
         if: always()
         run: docker logs app
+      - name: Run the full Compose stack with an API key
+        env:
+          API_KEY: ci-only-key
+        run: |
+          docker rm -f app
+          docker compose up -d --build
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8000/health && curl -fsS http://127.0.0.1:8501/_stcore/health && break; sleep 3; done
+          curl -fsS http://127.0.0.1:8501/_stcore/health
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/analyses)" = 401
+          curl -fsS -H "X-API-Key: $API_KEY" -F file=@bus.jpg http://127.0.0.1:8000/upload > compose.json
+          grep -q person compose.json
+          docker compose exec -T ui python -c "import sys; sys.path.insert(0, 'frontend'); import common; assert common.backend_get('/analyses')"
+      - name: Compose logs
+        if: always()
+        env:
+          API_KEY: ci-only-key
+        run: docker compose logs

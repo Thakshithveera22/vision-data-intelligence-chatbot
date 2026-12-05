@@ -2,13 +2,15 @@ from __future__ import annotations
 
 import json
 import logging
+import os
+import secrets
 from collections import Counter
 from pathlib import Path
 from typing import Any
 
 from fastapi import Depends, FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 
 from ai_models import VisionPipeline
 from backend.schemas import AnalysisResponse, ChatRequest, ChatResponse
@@ -21,6 +23,18 @@ log = logging.getLogger(__name__)
 FILE_DIRS = {"annotated": ANNOTATED_DIR, "heatmaps": HEATMAP_DIR}
 
 app = FastAPI(title="Vision + Data Intelligence Chatbot API", version="2.0.0")
+@app.middleware("http")
+async def require_api_key(request: Request, call_next):
+    """When API_KEY is set, every route except /health needs it in the X-API-Key header."""
+    key = os.getenv("API_KEY", "")
+    if key and request.url.path != "/health":
+        sent = request.headers.get("x-api-key", "")
+        if not secrets.compare_digest(sent.encode(), key.encode()):
+            return JSONResponse({"detail": "Missing or invalid API key"}, status_code=401)
+    return await call_next(request)
+
+
+# Added after the key check so CORS stays outermost and preflight requests pass.
 app.add_middleware(CORSMiddleware, allow_origins=CORS_ORIGINS, allow_methods=["GET", "POST"], allow_headers=["*"])
 
 init_db()
