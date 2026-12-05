@@ -69,7 +69,8 @@ Tests use a fixed detector and need no model download or API key.
 | Image and video upload, chat with rule based answers, dataset ingestion, analytics and history pages | Run locally on a sample image and a short synthetic video |
 | Docker image | Built and smoke tested in GitHub Actions |
 | Gemini answers | **Not verified against the live API.** Needs your `GEMINI_API_KEY`. Tests use a fake client. |
-| Render, Colab notebook, full `docker compose up` | Not verified |
+| Full Compose stack (API and UI) with `API_KEY` | Verified in CI: health checks, rejected request without the key, upload with it, UI container reading the API |
+| Render, Colab notebook | Not verified |
 | Detection accuracy | Not measured in this project |
 
 ## Limitations
